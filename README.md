@@ -13,7 +13,9 @@ Destinations include:
 `rpi-clone` can be used on other Debian systems, but is only tested and meant
 for Raspberry Pi OS. See 'On other OS' below.
 
-> This project is a fork of [Jeff Geerling's](https://github.com/geerlingguy/rpi-clone) version.
+> This fork ([dcirne/rpi-clone](https://github.com/dcirne/rpi-clone)) is based on
+> [Jeff Geerling's rpi-clone](https://github.com/geerlingguy/rpi-clone), which
+> continues [Bill Wilson's original rpi-clone](https://github.com/billw2/rpi-clone).
 
 ## Clone by initialization
 
@@ -134,7 +136,7 @@ usage: rpi-clone sdN {-v|--verbose} {-f|--force-initialize} {-f2}
          {-s|--setup host} {-e|--edit-fstab sdX } {-m|--mountdir dir }
          {-L|--label-partitions label} {-l|--leave-sd-usb-boot}
          {-a|--all-sync} {-F|--Force-sync} {-x} {-V|--version}
-         {--convert-fstab-to-partuuid}
+         {--convert-fstab-to-partuuid} {--force-nonremovable}
          {--exclude=PATTERN} {--exclude-from=FILE}
 
     -v      - verbose rsync, list all files as they are copied.
@@ -176,9 +178,22 @@ usage: rpi-clone sdN {-v|--verbose} {-f|--force-initialize} {-f2}
                 If a source partition mount error, skip it and do other syncs.
     -x      - use set -x for very verbose bash shell script debugging
     -V      - print rpi-clone version.
+    --force-nonremovable
+            - allow a destination disk that is not removable and not USB or SD
+                (for example NVMe).  The booted disk is still refused.
 ```
 
 - See examples below for usage of these command line options.
+- Unless `--force-nonremovable` is given, `rpi-clone` refuses a destination
+disk that is not removable (`RM=1` in `lsblk`) and not a USB or SD disk
+(`TRAN=usb`, or an `mmcblk` device). USB SSDs and hard drives often report
+`RM=0`, so they are accepted because their transport is USB. The booted disk
+is always refused as a destination.
+- If a partitioning, formatting, or `rsync` step fails, `rpi-clone` prints an
+error naming the step and exits with a non-zero status, so it never reports
+"Done" after a failure. An `rsync` exit status of 24 (some source files
+vanished before they were copied, which is normal on a running system) is
+reported as a warning, and the clone continues.
 - rpi-clone version 1 briefly had a `-s` option that is replaced with a
   `-s` option that has different meaning.
 - `--convert-fstab-to-partuuid` converts the booted fstab from using device
