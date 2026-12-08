@@ -13,8 +13,7 @@ Destinations include:
 `rpi-clone` can be used on other Debian systems, but is only tested and meant
 for Raspberry Pi OS. See 'On other OS' below.
 
-> This project is a fork of [the original `rpi-clone`](https://github.com/billw2/rpi-clone)
-> by Bill Wilson, but the original project was abandoned in 2020.
+> This project is a fork of [Jeff Geerling's](https://github.com/geerlingguy/rpi-clone) version.
 
 ## Clone by initialization
 
@@ -812,4 +811,5 @@ If you installed manually by cloning this GitHub project (instead of the `curl |
 
 ## Author
 
-Original author: Bill Wilson (billw--at--gkrellm.net)
+- Derived author: [Jeff Geerling](https://www.jeffgeerling.com/)
+- Original author: Bill Wilson (billw--at--gkrellm.net)
