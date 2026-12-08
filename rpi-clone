@@ -10,7 +10,7 @@
 # This updated code is located in a fork of Bill Wilson's git repository
 # at https://github.com/geerlingguy/rpi-clone
 
-version=2.0.27
+version=2.0.28
 
 # prefix debug statements with line numbers when -x is used
 declare -r PS4='|${LINENO}> \011${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
@@ -92,7 +92,7 @@ usage: $PGM sdN {-v|--verbose} {-f|--force-initialize} {-f2}
          {-s|--setup host} {-e|--edit-fstab sdX } {-m|--mountdir dir }
          {-L|--label-partitions label} {-l|--leave-sd-usb-boot}
          {-a|--all-sync} {-F|--Force-sync} {-x} {-V|--version}
-         {--convert-fstab-to-partuuid}
+         {--convert-fstab-to-partuuid} {--force-nonremovable}
          {--exclude=PATTERN} {--exclude-from=FILE}
 
     -v	    - verbose rsync, list all files as they are copied.
@@ -134,6 +134,9 @@ usage: $PGM sdN {-v|--verbose} {-f|--force-initialize} {-f2}
                 If a source partition mount error, skip it and do other syncs.
     -x      - use set -x for very verbose bash shell script debugging
     -V      - print rpi-clone version.
+    --force-nonremovable
+            - allow a destination disk that is not removable and not USB or SD
+                (for example NVMe).  The booted disk is still refused.
 
   Clone a booted file system to a destination disk which is bootable.
 
@@ -205,6 +208,48 @@ qprintf() {
     if ((!quiet)); then
         printf "$@"
     fi
+}
+
+abort_step() {
+    printf "\n** ERROR ** %s failed" "$1"
+    if [ -n "$2" ]; then
+        printf " (exit status %s)" "$2"
+    fi
+    printf ".\n"
+    if [ -s "/tmp/$PGM-output" ]; then
+        printf "  See /tmp/%s-output for details.\n" "$PGM"
+    fi
+    printf "  The clone is incomplete and may not boot.\n"
+    printf "Aborting!\n\n"
+    exit 1
+}
+
+# Accept the destination if it is removable (RM=1), on USB (TRAN=usb), or an
+# SD/MMC card (mmcblkN).  USB SSDs and hard drives often report RM=0.
+destination_is_removable() {
+    local disk=$1
+    local rm tran
+
+    if [[ $disk == mmcblk* ]]; then
+        return 0
+    fi
+
+    rm=$(lsblk -d -n -o RM "/dev/$disk" 2> /dev/null | head -n 1 | tr -d '[:space:]')
+    if [ "$rm" == "1" ]; then
+        return 0
+    fi
+
+    tran=$(lsblk -d -n -o TRAN "/dev/$disk" 2> /dev/null | head -n 1 | tr -d '[:space:]')
+    if [ "$tran" == "usb" ] || [ "$tran" == "mmc" ]; then
+        return 0
+    fi
+
+    if [ -r "/sys/block/$disk/removable" ] &&
+        [ "$(tr -d '[:space:]' < "/sys/block/$disk/removable")" == "1" ]; then
+        return 0
+    fi
+
+    return 1
 }
 
 unmount_or_abort() {
@@ -289,7 +334,16 @@ rsync_file_system() {
             $src_dir \
             $dst_dir
     fi
+    rsync_status=$?
     qecho ""
+
+    # rsync exit 24: some source files vanished before they were copied,
+    # which is normal on a running system.  Warn and continue.
+    if ((rsync_status == 24)); then
+        echo "  Warning: rsync reported vanished source files (exit 24) for $src_dir."
+    elif ((rsync_status != 0)); then
+        abort_step "rsync of $src_dir to $dst_dir" "$rsync_status"
+    fi
 }
 
 print_partitions() {
@@ -719,6 +773,7 @@ quiet=0
 custom_sync=0
 leave_sd_usb_boot=0
 convert_to_partuuid=0
+force_nonremovable=0
 p1_size_new=0
 
 while [ "$1" ]; do
@@ -832,6 +887,9 @@ while [ "$1" ]; do
             ;;
         --convert-fstab-to-partuuid)
             convert_to_partuuid=1
+            ;;
+        --force-nonremovable)
+            force_nonremovable=1
             ;;
         -V | --version)
             echo $PGM Version: $version
@@ -1009,6 +1067,13 @@ fi
 
 if [ "$src_disk" == "$dst_disk" ]; then
     echo "Destination disk $dst_disk is the booted disk.  Cannot clone!"
+    exit 1
+fi
+
+if ((!force_nonremovable)) && ! destination_is_removable "$dst_disk"; then
+    echo $"
+  Destination disk $dst_disk is not removable and is not a USB or SD disk.
+  Use --force-nonremovable to clone to it anyway."
     exit 1
 fi
 
@@ -1364,16 +1429,28 @@ Use -U for unattended even if initializing.
             mkfs_label $p "$fs_type" label_opt
             printf "  => mkfs -t $fs_type $label_opt $dst_dev ..."
             yes | mkfs -t $mkfs_type $label_opt $dst_dev &>> /tmp/$PGM-output
+            mkfs_status=${PIPESTATUS[1]}
+            if ((mkfs_status != 0)); then
+                abort_step "mkfs of $dst_dev" "$mkfs_status"
+            fi
             echo ""
         else
             if [ "$fs_type" == "swap" ]; then
                 printf "  => mkswap $dst_dev\n"
                 mkswap $dst_dev &>> /tmp/$PGM-log
+                mkswap_status=$?
+                if ((mkswap_status != 0)); then
+                    abort_step "mkswap of $dst_dev" "$mkswap_status"
+                fi
             elif ((p != ext_part_num)); then
                 if [ "${src_mounted_dir[p]}" != "" ] || ((p == n_image_parts)); then
                     mkfs_label "$p" "$fs_type" label_opt
                     printf "  => mkfs -t $mkfs_type $label_opt $dst_dev ..."
                     yes | mkfs -t $mkfs_type $label_opt $dst_dev &>> /tmp/$PGM-output
+                    mkfs_status=${PIPESTATUS[1]}
+                    if ((mkfs_status != 0)); then
+                        abort_step "mkfs of $dst_dev" "$mkfs_status"
+                    fi
                     echo ""
                     if ((p == n_image_parts)); then
                         if ((!last_part_space)); then
@@ -1385,8 +1462,10 @@ Use -U for unattended even if initializing.
                 else
                     printf "  => dd if=${src_device[$p]} of=$dst_dev bs=1M ..."
                     dd if=${src_device[$p]} of=$dst_dev bs=1M &>> /tmp/$PGM-output
-                    if [ "$?" != 0 ]; then
+                    dd_status=$?
+                    if [ "$dd_status" != 0 ]; then
                         printf "\n  dd failed.  See /tmp/$PGM-output.\n"
+                        abort_step "dd of ${src_device[$p]} to $dst_dev" "$dd_status"
                     else
                         echo ""
                     fi
@@ -1469,6 +1548,7 @@ if [ "$dst_disk_ID" == "$src_disk_ID" ]; then
     dst_disk_ID=${line#*x}
     if [ "$dst_disk_ID" == "$src_disk_ID" ]; then
         qecho "  Failed to set a new Disk ID."
+        abort_step "changing the Disk ID of /dev/$dst_disk"
     fi
 fi
 
