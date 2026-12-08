@@ -14,8 +14,7 @@ Destinations include:
 for Raspberry Pi OS. See 'On other OS' below.
 
 > This fork ([dcirne/rpi-clone](https://github.com/dcirne/rpi-clone)) is based on
-> [Jeff Geerling's rpi-clone](https://github.com/geerlingguy/rpi-clone), which
-> continues [Bill Wilson's original rpi-clone](https://github.com/billw2/rpi-clone).
+> Jeff Geerling's rpi-clone, which continues Bill Wilson's original rpi-clone.
 
 ## Clone by initialization
 
@@ -51,19 +50,19 @@ only Debian packages with `apt-get`.
 ### On a Raspberry Pi
 
 ```sh
-curl https://raw.githubusercontent.com/geerlingguy/rpi-clone/master/install | sudo bash
+curl https://raw.githubusercontent.com/dcirne/rpi-clone/master/install | sudo bash
 ```
 
 Default installation directory is `/usr/local/sbin`. If another directory should be used pass the installation directory as a parameter.
 
 ```sh
-curl https://raw.githubusercontent.com/geerlingguy/rpi-clone/master/install | sudo bash -s -- /usr/local/bin
+curl https://raw.githubusercontent.com/dcirne/rpi-clone/master/install | sudo bash -s -- /usr/local/bin
 ```
 
 Alternatively, you can manually install from source if you don't trust the `curl | sudo bash` install script:
 
 ```sh
-git clone https://github.com/geerlingguy/rpi-clone.git
+git clone https://github.com/dcirne/rpi-clone.git
 cd rpi-clone
 sudo cp rpi-clone rpi-clone-setup /usr/local/sbin
 ```
@@ -86,10 +85,10 @@ add them to the `rpi-clone-setup` script.
 ### On other OS
 
 To install on another OS, rpi-clone may be renamed to suit.  For example,
-on my Debian desktop I rename:
+on a Debian desktop it can be renamed:
 
 ```sh
-git clone https://github.com/geerlingguy/rpi-clone.git
+git clone https://github.com/dcirne/rpi-clone.git
 cd rpi-clone
 sudo cp rpi-clone /usr/local/sbin/sys-clone
 sudo cp rpi-clone-setup /usr/local/sbin/sys-clone-setup
@@ -106,20 +105,20 @@ because rpi-clone no longer images past the end of the first partition.
 rpi-clone does not directly support a traditional desktop OS because there
 are different possible bootloaders and while device names or `PARTUUID`
 are handled for `/etc/fstab`, file system `UUID`s are not handled.
-However, it works for me and I use rpi-clone renamed as sys-clone on
-my Debian desktop because I use `PARTUUID` in my fstab and I use the grub
-bootloader (rpi-clone will run grub-install if it detects it installed
+However, it can work on a Debian desktop when rpi-clone is renamed as
+sys-clone, if `PARTUUID` is used in fstab and the grub bootloader is used
+(rpi-clone will run grub-install if it detects it installed
 and there is a `/boot/grub` directory).  Using `PARTUUID` makes fstab
 editing simple because only a single number identifies the entire disk.
-I do have possible ambiguity in my grub menu setup because I only use
-device names in my menu entries while the fstab uses `PARTUUID`.
-But what actually happens is that with a `root=/dev/sda2` in my grub menu
-default boot line, a USB disk will boot as sda if I have the disk plugged
-in when booting, which is what I want.  Device names in fstab are a bad
-idea when doing this because the USB disk root partition could boot and then
-mount my internal drive partitions instead of the USB partitions.  But
-I use `PARTUUID` so there will not be cross mounting.  And I have a couple
-of extra grub menu entries with other root variations just in case.
+There can be ambiguity in the grub menu setup if device names
+are used in the menu entries while the fstab uses `PARTUUID`.
+But what actually happens is that with a `root=/dev/sda2` in the grub menu
+default boot line, a USB disk will boot as sda if the disk is plugged
+in when booting, which may be the desired behavior.  Device names in fstab
+are a bad idea when doing this because the USB disk root partition could
+boot and then mount the internal drive partitions instead of the USB
+partitions.  But if `PARTUUID` is used, there will not be cross mounting.
+Extra grub menu entries with other root variations can be kept just in case.
 
 
 ## Usage
@@ -302,17 +301,17 @@ towards how you will be cloning back to smaller disks.
 #### 1) First clone to a new SD card in USB card reader
 
 In this example a new SD card in a USB card reader has been plugged in
-that I want to clone to, but it could also be to a USB disk or from a
+as the clone destination, but it could also be to a USB disk or from a
 USB disk back to the SD card slot.
-In this case, the disk showed up as sdb because I have another USB
-disk sda plugged in. Look in `/proc/partitions` to see where yours is.
+In this case, the disk showed up as sdb because another USB
+disk sda is plugged in. Look in `/proc/partitions` to see where yours is.
 The destination disk does not have partition types matching the booted disk.
 
 - The clone will be an initialize because of partition types mismatch.
 - The destination last partition will be resized down in this case because
 the destination disk is smaller than the booted disk.
-- rpi-clone will ask for a destination root label which I will give
-so I can keep track of my clones.
+- rpi-clone will ask for a destination root label, which can be given
+to keep track of clones.
 - If `PARTUUID` is used in `/etc/fstab` and `cmdline.txt`, those files will
 be edited to use the `PARTUUID` of the destination SD card.  The SD card will
 be bootable when plugged in to the SD card slot.
@@ -348,12 +347,12 @@ Optional destination rootfs /dev/sdb2 label (16 chars max): SD-RPI-8a
 #### 2) Subsequent clone to the same SD card in USB card reader as example 1
 
 This time the destination partition type will match the source booted
-types, and I'll add a rpi-clone-setup script `-s` arg to set a
+types, and a rpi-clone-setup script `-s` arg is added to set a
 different destination disk hostname.
 
 - The clone will be a pure sync where only modified files will be copied.
 - The setup script will set the hostnames in the destination disk files
-`/etc/hostname` and `/etc/hosts` to what I give with `-s`, in this case rpi2.
+`/etc/hostname` and `/etc/hosts` to the hostname given with `-s`, in this case rpi2.
 
 ```console
 pi@rpi0: $ sudo rpi-clone sdb -s rpi2
@@ -442,7 +441,7 @@ again, its `cmdline.boot` can be moved back to `cmdline.txt`.
 
 - Also a caution note if fstab uses device names: check your
 /boot to be sure it is mounted with `/dev/sda1` after booting to USB.
-I have a Pi where this fails even though syslog says it mounted.
+This can fail even though syslog says it mounted.
 Just be sure to check when you first do this and before you try example 5.
 
 Now when the Pi is booted from SD card to USB and the SD card is no longer
@@ -492,7 +491,7 @@ and using rpi-clone for a clone back to the SD card slot will not work.
 
 #### 6) Clone to smaller 4GB SD card
 
-I happen to have an old 4GB SD card and here's a try to clone to it:
+Here is a try to clone to an old 4GB SD card:
 
 ```console
 root@rpi2: ~$ rpi-clone sda
@@ -542,9 +541,9 @@ and file systems right, but the sizes may be different. gparted will make
 filesystems automatically but cfdisk or fdisk will not and if
 file systems aren't made, rpi-clone will fail to mount the partitions.
 
-For this example I wanted to partition a 64GB flash disk into 3 partitions
-so I could have a large third partition for data.
-I made the second root partition 16GB so I could clone this to a
+For this example a 64GB flash disk is partitioned into 3 partitions
+to have a large third partition for data.
+The second root partition is made 16GB so this can be cloned to a
 32GB disk and still have a data partition.
 
 If using cfdisk or fdisk to make the partitions and then making the file
@@ -557,13 +556,13 @@ systems, the work would be:
   3: type 83 Linux             rest of disk  mkfs.ext4 /dev/sda3
 ```
 
-But what I did was use gparted so the file systems were made for me.
+Using gparted instead makes the file systems automatically.
 Also, in anticipation of initialize cloning back to SD cards,
-I set the first partition start to be 8192 (by setting "Free space preceding"
+the first partition start is set to 8192 (by setting "Free space preceding"
 to 4MiB) to match Raspbian distribution SD card images.
-Also I made partition sizes in multiples of 4MiB for SD card compatibility.
+Also the partition sizes are made in multiples of 4MiB for SD card compatibility.
 
-Now I cloned to the 64GB disk.  It synced only my two booted partitions
+Now the 64GB disk is cloned to.  It synced only the two booted partitions
 instead of initializing, and it left the third partition alone:
 
 ```console
@@ -587,8 +586,8 @@ Verbose mode           : no
 Ok to proceed with the clone?  (yes/no):
 ```
 
-This was a boot enabled Pi3, so I simply powered down, pulled the SD
-card, and rebooted into the three partition USB disk.
+This was a boot enabled Pi3, so the Pi could simply be powered down and, with
+the SD card pulled, rebooted into the three partition USB disk.
 
 
 #### 8) Clone 64GB USB disk with extra partitions to smaller 32GB USB disk
@@ -625,7 +624,7 @@ Verbose mode           : no
 Initialize and clone to the destination disk sdb?  (yes/no):
 ```
 
-Note that if I had partitioned the 64GB disk with more than three
+Note that if the 64GB disk had been partitioned with more than three
 partitions it would have been more difficult to clone down to the
 32GB card.  If there had been 4 partitions, then a smaller disk has
 to be large enough to image the sizes of the first three source partitions.
@@ -637,8 +636,8 @@ a larger disk for a Pi.
 
 #### 9) Clone 64GB USB disk with extra partitions to new 16GB SD card
 
-With a USB boot, the SD card slot is available for use, so I plugged in
-a 16GB SD card to clone to:
+With a USB boot, the SD card slot is available for use, so a 16GB SD card
+is plugged in to clone to:
 
 ```console
 pi@rpi2: ~$ sudo rpi-clone mmcblk0
@@ -689,15 +688,15 @@ Verbose mode           : no
 Initialize and clone to the destination disk mmcblk0?  (yes/no):
 ```
 
-I'm using `PARTUUID` in `/etc/fstab`, but if I weren't, this clone would also
+This example uses `PARTUUID` in `/etc/fstab`, but if it did not, this clone would also
 automatically edit mmcblk0p names into the destination disk fstab.
 
 
 #### 10) Sync Clone 64GB USB disk with extra partitions to 16GB SD card
 
-With an initialize clone to the SD card done in example 8, I expect
-subsequent clones to be sync clones.  But I run the rpi-clone command and
-I get an error requiring another initialize.  This time the
+With an initialize clone to the SD card done in example 9, subsequent
+clones are expected to be sync clones.  But running the rpi-clone command
+gives an error requiring another initialize.  This time the
 error is because rpi-clone wants to clone the mounted third partition and
 there is no destination third partition:
 
@@ -716,10 +715,10 @@ Initialize required    : partition 3 /home/pi/media - destination missing.
 -----------------------:
 ```
 
-But I want to sync and not do another long `-f2` initialize,
-so there are two choices.
-If I unmount the third partition, the clone will sync.  If I don't want
-to do that, I can tell rpi-clone to sync clone only the `/boot` partition
+To sync and not do another long `-f2` initialize,
+there are two choices.
+If the third partition is unmounted, the clone will sync.  If that is not
+wanted, rpi-clone can be told to sync clone only the `/boot` partition
 (the root partition is included by default):
 
 ```console
@@ -743,12 +742,12 @@ Verbose mode           : no
 Ok to proceed with the clone?  (yes/no):
 ```
 
-#### 11) Clones from my Debian desktop
+#### 11) Clones from a Debian desktop
 
 Here are a couple of runs to show how rpi-clone looks handling more complex
-partitioning on my desktop.  I have three primary partitions and extra
-extended partitions.  I don't have a separate `/boot` partition but have
-a small first partition in case I want to change that.
+partitioning on a desktop.  The desktop has three primary partitions and extra
+extended partitions.  It does not have a separate `/boot` partition but has
+a small first partition in case that is wanted.
 It probably won't work if there is a primary partition
 after an extended partition.
 
@@ -784,8 +783,8 @@ Verbose mode           : no
 Initialize and clone to the destination disk sdb?  (yes/no):
 ```
 
-And a subsequent sync to the same disk after I have manually labeled all
-the partitions:
+And a subsequent sync to the same disk after all the partitions have been
+manually labeled:
 
 ```console
 ~$ sudo sys-clone sdb
@@ -823,8 +822,3 @@ sudo rm -rf /usr/local/sbin/rpi-clone*
 ```
 
 If you installed manually by cloning this GitHub project (instead of the `curl | sudo bash` method), delete the clone as well.
-
-## Author
-
-- Derived author: [Jeff Geerling](https://www.jeffgeerling.com/)
-- Original author: Bill Wilson (billw--at--gkrellm.net)
