@@ -19,13 +19,13 @@ Destinations include:
 Install `rpi-clone`:
 
 ```
-curl https://raw.githubusercontent.com/geerlingguy/rpi-clone/master/install | sudo bash
+curl https://raw.githubusercontent.com/dcirne/rpi-clone/master/install | sudo bash
 ```
 
 > Alternatively, you can manually install from source if you don't trust the `curl | sudo bash` install script:
 > 
 > ```
-> git clone https://github.com/geerlingguy/rpi-clone.git
+> git clone https://github.com/dcirne/rpi-clone.git
 > cd rpi-clone
 > sudo cp rpi-clone rpi-clone-setup /usr/local/sbin
 > ```
@@ -48,7 +48,7 @@ If booting off an internal microSD card, clone to a PCIe NVMe SSD (note: you [ma
 sudo rpi-clone nvme0n1
 ```
 
-For an exhaustive list of options and usage scenarios, read [this project's README](https://github.com/geerlingguy/rpi-clone).
+For an exhaustive list of options and usage scenarios, read [this project's README](https://github.com/dcirne/rpi-clone).
 
 ## Uninstall
 
@@ -62,10 +62,10 @@ sudo rm -rf /usr/local/sbin/rpi-clone*
 
 The code for `rpi-clone` is maintained on GitHub:
 
-[https://github.com/geerlingguy/rpi-clone](https://github.com/geerlingguy/rpi-clone).
+[https://github.com/dcirne/rpi-clone](https://github.com/dcirne/rpi-clone).
 
 The code is licensed under the `BSD 3-Clause License`.
 
 ## Author
 
-This project was originally authored by [@billw2](https://github.com/billw2/rpi-clone), and is now maintained by [@geerlingguy](https://www.jeffgeerling.com), based on many patches by [@framp](https://www.linux-tips-and-tricks.de/en/).
+This fork ([dcirne/rpi-clone](https://github.com/dcirne/rpi-clone)) is based on Jeff Geerling's rpi-clone, which continues Bill Wilson's original rpi-clone.
